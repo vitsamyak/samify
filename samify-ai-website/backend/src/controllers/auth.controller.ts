@@ -43,17 +43,25 @@ const generateSession = async (userId: string) => {
 
 /*
  * IMPORTANT:
- * Frontend and backend are on different sites.
+ * Frontend and backend are on different sites in production.
  * Therefore the authentication cookie must use:
  *
  * sameSite: 'none'
  * secure: true
+ * 
+ * For local development, secure must be false and sameSite 'lax' to work over HTTP.
  */
+const isProduction = env.NODE_ENV === 'production';
+
+const cookieOptions = {
+  httpOnly: true,
+  secure: isProduction,
+  sameSite: isProduction ? 'none' : 'lax',
+} as const;
+
 const setCookie = (res: Response, token: string) => {
   res.cookie('token', token, {
-    httpOnly: true,
-    secure: true,
-    sameSite: 'none',
+    ...cookieOptions,
     maxAge: 7 * 24 * 60 * 60 * 1000,
   });
 };
@@ -203,11 +211,7 @@ export const logout = async (
       });
     }
 
-    res.clearCookie('token', {
-      httpOnly: true,
-      secure: true,
-      sameSite: 'none',
-    });
+    res.clearCookie('token', cookieOptions);
 
     return sendSuccess(res, {
       message: 'Logged out successfully',
@@ -285,9 +289,7 @@ export const googleOAuth = (
     .toString('hex');
 
   res.cookie('oauth_state', state, {
-    httpOnly: true,
-    secure: true,
-    sameSite: 'none',
+    ...cookieOptions,
     maxAge: 1000 * 60 * 10,
   });
 
@@ -297,9 +299,7 @@ export const googleOAuth = (
       : '/';
 
   res.cookie('oauth_next', next, {
-    httpOnly: true,
-    secure: true,
-    sameSite: 'none',
+    ...cookieOptions,
     maxAge: 1000 * 60 * 10,
   });
 
@@ -353,17 +353,9 @@ export const googleOAuthCallback = async (
     const oauthNext =
       req.cookies.oauth_next || '/';
 
-    res.clearCookie('oauth_state', {
-      httpOnly: true,
-      secure: true,
-      sameSite: 'none',
-    });
+    res.clearCookie('oauth_state', cookieOptions);
 
-    res.clearCookie('oauth_next', {
-      httpOnly: true,
-      secure: true,
-      sameSite: 'none',
-    });
+    res.clearCookie('oauth_next', cookieOptions);
 
     if (
       error ||
@@ -468,9 +460,7 @@ export const githubOAuth = (
     .toString('hex');
 
   res.cookie('oauth_state', state, {
-    httpOnly: true,
-    secure: true,
-    sameSite: 'none',
+    ...cookieOptions,
     maxAge: 1000 * 60 * 10,
   });
 
@@ -480,9 +470,7 @@ export const githubOAuth = (
       : '/';
 
   res.cookie('oauth_next', next, {
-    httpOnly: true,
-    secure: true,
-    sameSite: 'none',
+    ...cookieOptions,
     maxAge: 1000 * 60 * 10,
   });
 
@@ -531,17 +519,9 @@ export const githubOAuthCallback = async (
     const oauthNext =
       req.cookies.oauth_next || '/';
 
-    res.clearCookie('oauth_state', {
-      httpOnly: true,
-      secure: true,
-      sameSite: 'none',
-    });
+    res.clearCookie('oauth_state', cookieOptions);
 
-    res.clearCookie('oauth_next', {
-      httpOnly: true,
-      secure: true,
-      sameSite: 'none',
-    });
+    res.clearCookie('oauth_next', cookieOptions);
 
     if (
       error ||
