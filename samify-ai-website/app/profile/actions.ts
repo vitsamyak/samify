@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache"
 import { cookies } from "next/headers"
-import { mapProfileLoadError, mapProfileSaveError } from "@/lib/profile-errors"
+
 import { profileFormSchema, type ProfileFormValues } from "@/lib/validations/profile"
 import type { ProfileRow } from "@/types/profile"
 
@@ -36,7 +36,7 @@ export async function getProfileForUser(): Promise<{
       return { userId: null, email: null, profile: null, error: "Not signed in" }
     }
 
-    const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:4000/api"
+    const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL || "https://samify-backend.onrender.com/api"
 
     // Get auth status
     const meRes = await fetch(`${BACKEND_URL}/auth/me`, {
@@ -100,7 +100,7 @@ export async function upsertProfile(input: ProfileFormValues): Promise<UpsertPro
       return { ok: false, message: "You must be signed in to save your profile." }
     }
 
-    const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:4000/api"
+    const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL || "https://samify-backend.onrender.com/api"
 
     // Determine mode (we can just call upsert via PUT)
     // The backend uses upsert so we don't strictly need to know if it's created or updated,

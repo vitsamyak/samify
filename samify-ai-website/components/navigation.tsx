@@ -7,7 +7,7 @@ import { motion, AnimatePresence } from "framer-motion"
 import { Menu, X, Sparkles, Moon, Sun, User as UserIcon, LogOut, CircleUser } from "lucide-react"
 import { useTheme } from "next-themes"
 import { Button } from "@/components/ui/button"
-import { User } from "@supabase/supabase-js"
+
 import { apiClient } from "@/lib/api/client"
 import { toast } from "sonner"
 import { useProStatus } from "@/hooks/use-pro-status"
