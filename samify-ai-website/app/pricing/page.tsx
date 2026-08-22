@@ -7,8 +7,7 @@ import { Navigation } from "@/components/navigation"
 import { Footer } from "@/components/footer"
 import { Button } from "@/components/ui/button"
 import { Check, Sparkles, Zap, Building } from "lucide-react"
-import { createClient } from "@/lib/supabase/client"
-import { User } from "@supabase/supabase-js"
+import { apiClient } from "@/lib/api/client"
 import { useProStatus } from "@/hooks/use-pro-status"
 
 const plans = [
@@ -93,20 +92,13 @@ const faqs = [
 ]
 
 export default function PricingPage() {
-  const [user, setUser] = useState<User | null>(null)
+  const [user, setUser] = useState<any | null>(null)
   const isPro = useProStatus()
 
   useEffect(() => {
-    const supabase = createClient()
-    supabase.auth.getUser().then(({ data }) => {
-      setUser(data.user)
-    })
-    
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
-      setUser(session?.user ?? null)
-    })
-
-    return () => subscription.unsubscribe()
+    apiClient.get<any>("/auth/me")
+      .then(userData => setUser(userData))
+      .catch(() => setUser(null))
   }, [])
 
   return (

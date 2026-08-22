@@ -7,14 +7,8 @@ import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Spinner } from "@/components/ui/spinner"
-import { createClient, isSupabaseConfigured } from "@/lib/supabase/client"
-
-function getSiteUrl() {
-  if (typeof window === "undefined") return ""
-  return window.location.origin
-}
+import { apiClient } from "@/lib/api/client"
 
 export function ForgotPasswordForm() {
   const [email, setEmail] = useState("")
@@ -22,35 +16,20 @@ export function ForgotPasswordForm() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
-    if (!isSupabaseConfigured()) {
-      toast.error("Supabase is not configured. Add credentials to .env.local.")
-      return
-    }
     setLoading(true)
-    const supabase = createClient()
-    const { error } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: `${getSiteUrl()}/auth/callback?next=${encodeURIComponent("/login")}`,
-    })
-    setLoading(false)
-    if (error) {
-      toast.error(error.message)
-      return
+    try {
+      await apiClient.post("/auth/forgot-password", { email })
+      toast.success("If an account exists for that email, you will receive a reset link.")
+      setEmail("")
+    } catch (error: any) {
+      toast.error(error.message || "Failed to send reset link")
+    } finally {
+      setLoading(false)
     }
-    toast.success("If an account exists for that email, you will receive a reset link.")
   }
 
   return (
     <>
-      {!isSupabaseConfigured() && (
-        <Alert variant="destructive" className="mb-6">
-          <AlertTitle>Supabase not configured</AlertTitle>
-          <AlertDescription>
-            Add <code className="rounded bg-muted px-1">NEXT_PUBLIC_SUPABASE_URL</code> and{" "}
-            <code className="rounded bg-muted px-1">NEXT_PUBLIC_SUPABASE_ANON_KEY</code> to{" "}
-            <code className="rounded bg-muted px-1">.env.local</code>, then restart the dev server.
-          </AlertDescription>
-        </Alert>
-      )}
 
       <form className="space-y-5" onSubmit={handleSubmit}>
         <div className="space-y-2">

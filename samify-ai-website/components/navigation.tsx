@@ -8,7 +8,7 @@ import { Menu, X, Sparkles, Moon, Sun, User as UserIcon, LogOut, CircleUser } fr
 import { useTheme } from "next-themes"
 import { Button } from "@/components/ui/button"
 import { User } from "@supabase/supabase-js"
-import { createClient, isSupabaseConfigured } from "@/lib/supabase/client"
+import { apiClient } from "@/lib/api/client"
 import { toast } from "sonner"
 import { useProStatus } from "@/hooks/use-pro-status"
 import {
@@ -34,7 +34,7 @@ export function Navigation() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
   const { theme, setTheme } = useTheme()
   const [mounted, setMounted] = useState(false)
-  const [user, setUser] = useState<User | null>(null)
+  const [user, setUser] = useState<any | null>(null)
   const [authLoading, setAuthLoading] = useState(true)
   const isPro = useProStatus()
 
@@ -45,36 +45,33 @@ export function Navigation() {
     }
     window.addEventListener("scroll", handleScroll)
 
-    if (!isSupabaseConfigured()) {
-      setAuthLoading(false)
-      return () => {
-        window.removeEventListener("scroll", handleScroll)
+    const checkAuth = async () => {
+      try {
+        const userData = await apiClient.get<any>("/auth/me");
+        setUser(userData);
+      } catch (err) {
+        setUser(null);
+      } finally {
+        setAuthLoading(false);
       }
-    }
-
-    const supabase = createClient()
-    supabase.auth.getUser().then(({ data }) => {
-      setUser(data.user)
-      setAuthLoading(false)
-    })
-
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      setUser(session?.user ?? null)
-      setAuthLoading(false)
-    })
+    };
+    checkAuth();
 
     return () => {
       window.removeEventListener("scroll", handleScroll)
-      subscription.unsubscribe()
     }
   }, [])
 
   const handleLogout = async () => {
-    if (!isSupabaseConfigured()) return
-    const supabase = createClient()
-    await supabase.auth.signOut()
-    toast.success("Logged out successfully")
-    router.refresh()
+    try {
+      await apiClient.post("/auth/logout");
+      toast.success("Logged out successfully");
+      setUser(null);
+      router.refresh();
+      router.push("/login");
+    } catch (err) {
+      toast.error("Failed to log out");
+    }
   }
 
   return (
@@ -164,7 +161,7 @@ export function Navigation() {
                   <Button variant="ghost" className="relative h-10 w-10 rounded-full">
                     <Avatar className="h-10 w-10">
                       <AvatarFallback className="bg-primary/10 text-primary">
-                        {user.user_metadata?.full_name?.charAt(0)?.toUpperCase() || user.email?.charAt(0)?.toUpperCase() || <UserIcon className="h-5 w-5" />}
+                        {user.fullName?.charAt(0)?.toUpperCase() || user.email?.charAt(0)?.toUpperCase() || <UserIcon className="h-5 w-5" />}
                       </AvatarFallback>
                     </Avatar>
                   </Button>
@@ -172,7 +169,7 @@ export function Navigation() {
                 <DropdownMenuContent className="w-56" align="end" forceMount>
                   <div className="flex flex-col space-y-1 p-2">
                     <p className="text-sm font-medium leading-none flex items-center gap-2">
-                      {user.user_metadata?.full_name || "User"}
+                      {user.fullName || "User"}
                       {isPro && <span className="rounded-full bg-gradient-to-r from-primary to-accent px-2 py-0.5 text-[10px] text-primary-foreground font-bold">PRO</span>}
                     </p>
                     <p className="text-xs leading-none text-muted-foreground">{user.email}</p>
@@ -271,10 +268,10 @@ export function Navigation() {
                     <div className="flex flex-col items-center gap-2 mb-4">
                       <Avatar className="h-16 w-16">
                         <AvatarFallback className="bg-primary/10 text-primary text-xl">
-                          {user.user_metadata?.full_name?.charAt(0)?.toUpperCase() || user.email?.charAt(0)?.toUpperCase() || <UserIcon className="h-8 w-8" />}
+                          {user.fullName?.charAt(0)?.toUpperCase() || user.email?.charAt(0)?.toUpperCase() || <UserIcon className="h-8 w-8" />}
                         </AvatarFallback>
                       </Avatar>
-                      <p className="font-medium text-foreground">{user.user_metadata?.full_name || user.email}</p>
+                      <p className="font-medium text-foreground">{user.fullName || user.email}</p>
                     </div>
                     <Link href="/profile" onClick={() => setIsMobileMenuOpen(false)}>
                       <Button variant="outline" size="lg" className="w-48 gap-2">

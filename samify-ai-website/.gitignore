@@ -1,0 +1,9 @@
+
+samify_backup.dump
+.env
+.env.*
+!.env.example
+node_modules/
+.next/
+dist/
+build/

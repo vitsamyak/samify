@@ -10,16 +10,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Spinner } from "@/components/ui/spinner"
-import { createClient, isSupabaseConfigured } from "@/lib/supabase/client"
-
-function getSiteUrl() {
-  if (typeof window === "undefined") return ""
-  return window.location.origin
-}
-
-function oauthRedirectTo(next: string) {
-  return `${getSiteUrl()}/auth/callback?next=${encodeURIComponent(next)}`
-}
+import { apiClient } from "@/lib/api/client"
 
 export function LoginForm() {
   const router = useRouter()
@@ -37,62 +28,37 @@ export function LoginForm() {
     }
   }, [searchParams])
 
-  async function handleOAuth(provider: "google" | "github") {
-    if (!isSupabaseConfigured()) {
-      toast.error("Supabase is not configured. Add credentials to .env.local.")
-      return
-    }
-    setOauthLoading(provider)
-    const supabase = createClient()
-    const { data, error } = await supabase.auth.signInWithOAuth({
-      provider,
-      options: {
-        redirectTo: oauthRedirectTo(nextPath),
-      },
-    })
-    if (error) {
-      toast.error(error.message)
-      setOauthLoading(null)
-      return
-    }
-    if (data.url) {
-      window.location.assign(data.url)
-    } else {
-      setOauthLoading(null)
-    }
+  async function handleGoogleOAuth() {
+    setOauthLoading("google")
+    const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL || '/api'
+    window.location.assign(`${backendUrl}/auth/google?next=${encodeURIComponent(nextPath)}`)
+  }
+
+  async function handleGithubOAuth() {
+    setOauthLoading("github")
+    const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL || '/api'
+    window.location.assign(`${backendUrl}/auth/github?next=${encodeURIComponent(nextPath)}`)
   }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
-    if (!isSupabaseConfigured()) {
-      toast.error("Supabase is not configured. Add credentials to .env.local.")
-      return
-    }
     setLoading(true)
-    const supabase = createClient()
-    const { error } = await supabase.auth.signInWithPassword({ email, password })
-    setLoading(false)
-    if (error) {
-      toast.error(error.message)
-      return
+    try {
+      await apiClient.post("/auth/login", { email, password })
+      toast.success("Signed in")
+      
+      // Need a slight delay before navigating so cookies can be set if needed, though they are already set in response
+      router.replace(nextPath)
+      router.refresh()
+    } catch (error: any) {
+      toast.error(error.message || "Failed to sign in")
+    } finally {
+      setLoading(false)
     }
-    toast.success("Signed in")
-    router.replace(nextPath)
-    router.refresh()
   }
 
   return (
     <>
-      {!isSupabaseConfigured() && (
-        <Alert variant="destructive" className="mb-6">
-          <AlertTitle>Supabase not configured</AlertTitle>
-          <AlertDescription>
-            Add <code className="rounded bg-muted px-1">NEXT_PUBLIC_SUPABASE_URL</code> and{" "}
-            <code className="rounded bg-muted px-1">NEXT_PUBLIC_SUPABASE_ANON_KEY</code> to{" "}
-            <code className="rounded bg-muted px-1">.env.local</code>, then restart the dev server.
-          </AlertDescription>
-        </Alert>
-      )}
 
       <div className="mb-6 space-y-3">
         <Button
@@ -100,7 +66,7 @@ export function LoginForm() {
           variant="outline"
           className="h-12 w-full justify-start gap-3"
           disabled={!!oauthLoading}
-          onClick={() => handleOAuth("google")}
+          onClick={handleGoogleOAuth}
         >
           {oauthLoading === "google" ? (
             <Spinner className="h-5 w-5" />
@@ -114,7 +80,7 @@ export function LoginForm() {
           variant="outline"
           className="h-12 w-full justify-start gap-3"
           disabled={!!oauthLoading}
-          onClick={() => handleOAuth("github")}
+          onClick={handleGithubOAuth}
         >
           {oauthLoading === "github" ? (
             <Spinner className="h-5 w-5" />

@@ -9,16 +9,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Spinner } from "@/components/ui/spinner"
-import { createClient, isSupabaseConfigured } from "@/lib/supabase/client"
-
-function getSiteUrl() {
-  if (typeof window === "undefined") return ""
-  return window.location.origin
-}
-
-function oauthRedirectTo(next: string) {
-  return `${getSiteUrl()}/auth/callback?next=${encodeURIComponent(next)}`
-}
+import { apiClient } from "@/lib/api/client"
 
 export function SignupForm() {
   const router = useRouter()
@@ -32,37 +23,20 @@ export function SignupForm() {
   const [loading, setLoading] = useState(false)
   const [oauthLoading, setOauthLoading] = useState<string | null>(null)
 
-  async function handleOAuth(provider: "google" | "github") {
-    if (!isSupabaseConfigured()) {
-      toast.error("Supabase is not configured. Add credentials to .env.local.")
-      return
-    }
-    setOauthLoading(provider)
-    const supabase = createClient()
-    const { data, error } = await supabase.auth.signInWithOAuth({
-      provider,
-      options: {
-        redirectTo: oauthRedirectTo(nextPath),
-      },
-    })
-    if (error) {
-      toast.error(error.message)
-      setOauthLoading(null)
-      return
-    }
-    if (data.url) {
-      window.location.assign(data.url)
-    } else {
-      setOauthLoading(null)
-    }
+  async function handleGoogleOAuth() {
+    setOauthLoading("google")
+    const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL || '/api'
+    window.location.assign(`${backendUrl}/auth/google?next=${encodeURIComponent(nextPath)}`)
+  }
+
+  async function handleGithubOAuth() {
+    setOauthLoading("github")
+    const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL || '/api'
+    window.location.assign(`${backendUrl}/auth/github?next=${encodeURIComponent(nextPath)}`)
   }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
-    if (!isSupabaseConfigured()) {
-      toast.error("Supabase is not configured. Add credentials to .env.local.")
-      return
-    }
     if (password !== confirmPassword) {
       toast.error("Passwords do not match")
       return
@@ -73,47 +47,20 @@ export function SignupForm() {
     }
 
     setLoading(true)
-    const supabase = createClient()
-    const { data, error } = await supabase.auth.signUp({
-      email,
-      password,
-      options: {
-        emailRedirectTo: `${getSiteUrl()}/auth/callback?next=${encodeURIComponent(nextPath)}`,
-        data: {
-          full_name: fullName,
-        },
-      },
-    })
-    setLoading(false)
-
-    if (error) {
-      toast.error(error.message)
-      return
-    }
-
-    if (data.session) {
-      toast.success("Account created")
+    try {
+      await apiClient.post("/auth/register", { email, password, fullName })
+      toast.success("Account created successfully")
       router.replace(nextPath)
       router.refresh()
-      return
+    } catch (error: any) {
+      toast.error(error.message || "Failed to create account")
+    } finally {
+      setLoading(false)
     }
-
-    toast.success("Check your email to confirm your account before signing in.")
-    router.push("/login")
   }
 
   return (
     <>
-      {!isSupabaseConfigured() && (
-        <Alert variant="destructive" className="mb-6">
-          <AlertTitle>Supabase not configured</AlertTitle>
-          <AlertDescription>
-            Add <code className="rounded bg-muted px-1">NEXT_PUBLIC_SUPABASE_URL</code> and{" "}
-            <code className="rounded bg-muted px-1">NEXT_PUBLIC_SUPABASE_ANON_KEY</code> to{" "}
-            <code className="rounded bg-muted px-1">.env.local</code>, then restart the dev server.
-          </AlertDescription>
-        </Alert>
-      )}
 
       <div className="mb-6 space-y-3">
         <Button
@@ -121,7 +68,7 @@ export function SignupForm() {
           variant="outline"
           className="h-12 w-full justify-start gap-3"
           disabled={!!oauthLoading}
-          onClick={() => handleOAuth("google")}
+          onClick={handleGoogleOAuth}
         >
           {oauthLoading === "google" ? (
             <Spinner className="h-5 w-5" />
@@ -135,7 +82,7 @@ export function SignupForm() {
           variant="outline"
           className="h-12 w-full justify-start gap-3"
           disabled={!!oauthLoading}
-          onClick={() => handleOAuth("github")}
+          onClick={handleGithubOAuth}
         >
           {oauthLoading === "github" ? (
             <Spinner className="h-5 w-5" />
