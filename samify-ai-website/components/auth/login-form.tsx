@@ -30,13 +30,13 @@ export function LoginForm() {
 
   async function handleGoogleOAuth() {
     setOauthLoading("google")
-    const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL || '/api'
+    const backendUrl = '/api'
     window.location.assign(`${backendUrl}/auth/google?next=${encodeURIComponent(nextPath)}`)
   }
 
   async function handleGithubOAuth() {
     setOauthLoading("github")
-    const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL || '/api'
+    const backendUrl = '/api'
     window.location.assign(`${backendUrl}/auth/github?next=${encodeURIComponent(nextPath)}`)
   }
 
